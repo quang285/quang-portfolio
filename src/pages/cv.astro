@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { cv } from '../data/cv';
+const sections = [['Education', cv.education], ['Experience', cv.experience], ['Projects', cv.projects]] as const;
+---
+<Base title="CV" description={`CV of ${site.name}, ${site.role}.`}>
+<section class="w g pt cvt">
+  <h1>CV</h1>
+  <div class="side">
+    <button type="button" class="lk cvp" onclick="window.print()">Print or save as PDF</button>
+  </div>
+</section>
+
+<article class="cv">
+  <header class="w g cvh">
+    <h2 class="cvn">{site.name}</h2>
+    <p class="cvc">{cv.contact.map((c, i) => <>{i > 0 && <span aria-hidden="true"> · </span>}{c.href ? <a href={c.href}>{c.label}</a> : c.label}</>)}</p>
+  </header>
+
+  <section class="w g blkrow cvs">
+    <h2>Profile</h2>
+    <p class="cvb cvlead">{cv.profile}</p>
+  </section>
+
+  {sections.map(([h, list]) => (
+  <section class="w g blkrow cvs">
+    <h2>{h}</h2>
+    <ul class="cvb cvl">
+      {list.map((e) => (
+        <li>
+          <div class="cvr"><b>{e.h}</b><span class="d">{e.d}</span></div>
+          <div class="cvr cvm"><span>{e.sub}</span>{e.loc && <span>{e.loc}</span>}</div>
+          <ul class="cvp2">{e.pts.map((p) => <li>{p}</li>)}</ul>
+        </li>
+      ))}
+    </ul>
+  </section>
+  ))}
+
+  <section class="w g blkrow cvs">
+    <h2>Skills</h2>
+    <dl class="cvb cvk">{cv.skills.map((s) => <div><dt>{s.k}</dt><dd>{s.v}</dd></div>)}</dl>
+  </section>
+</article>
+</Base>
+
+<style>
+.cvt .side{display:grid;gap:8px;align-content:end}
+.cvp{justify-self:start;background:none;border:0;padding:0;font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.cvh{padding-top:var(--s7);row-gap:8px}
+.cvn{grid-column:1/13;margin:0;font:var(--t-title);letter-spacing:var(--ls-title)}
+.cvc{grid-column:1/13;margin:0;font:var(--t-caption);color:var(--mute)}
+.cvc a{color:inherit}
+.cvc a:hover,.cvc a:focus-visible{color:var(--crimson-text)}
+.cvs{padding-top:var(--s5)}
+.cvb{grid-column:5/13;margin:0}
+.cvlead{font:var(--t-body);font-size:18px}
+.cvl{list-style:none;padding:0}
+.cvl>li{padding:16px 0;border-top:1px solid var(--ink)}
+.cvl>li:last-child{border-bottom:1px solid var(--ink)}
+.cvr{display:flex;justify-content:space-between;gap:24px;align-items:baseline}
+.cvr b{font-size:18px}
+.cvr .d{font:var(--t-caption);color:var(--mute);white-space:nowrap}
+.cvm{font:var(--t-caption);color:var(--mute);margin-top:4px}
+.cvp2{margin:10px 0 0;padding-left:18px;font:var(--t-body)}
+.cvp2 li+li{margin-top:4px}
+.cvk{display:grid;gap:0}
+.cvk div{display:grid;grid-template-columns:220px 1fr;gap:24px;padding:12px 0;border-top:1px solid var(--ink)}
+.cvk div:last-child{border-bottom:1px solid var(--ink)}
+.cvk dt{font-weight:700}.cvk dd{margin:0}
+@media (max-width:900px){
+  .cvr{flex-direction:column;gap:2px}
+  .cvr .d{white-space:normal}
+  .cvk div{grid-template-columns:1fr;gap:4px}
+}
+@media print{
+  @page{margin:14mm}
+  :global(.hd),:global(footer),:global(.skip),:global(.end-sentinel),.cvt{display:none!important}
+  :global(body){background:#fff!important}
+  :global(.grain):before{display:none}
+  .w{padding:0;max-width:none}
+  .cvh{padding-top:0}
+  .cvs{padding-top:14px;display:grid;grid-template-columns:120px 1fr;column-gap:16px}
+  .cvs h2,.cvb{grid-column:auto}
+  .cvs h2{font-size:13px}
+  .cvl>li{padding:8px 0;break-inside:avoid}
+  .cvp2,.cvlead{font-size:11px;line-height:1.35}
+  .cvr b{font-size:13px}
+  .cvk div{grid-template-columns:150px 1fr;padding:5px 0;font-size:11px}
+  .cvc a{text-decoration:none}
+}
+</style>

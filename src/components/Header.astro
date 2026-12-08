@@ -1,0 +1,72 @@
+---
+import { site } from '../data/site';
+const { current } = Astro.props as { current?: string };
+const home = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
+const nav = [
+  { key: 'work', label: 'Work', href: home ? '#work' : '/#work' },
+  { key: 'about', label: 'About', href: home ? '#about' : '/#about' },
+  { key: 'contact', label: 'Contact', href: home ? '#contact' : '/#contact' },
+  { key: 'archive', label: 'Archive', href: '/archive/' },
+];
+---
+<div class="hd" data-home={home ? '' : undefined}>
+<div class="w wide">
+<header class="g">
+  <a class="nm" href="/">{site.name}</a>
+  <nav aria-label="Main">
+    {nav.map((n) => <a href={n.href} data-k={n.key} aria-current={!home && current === n.key ? 'page' : 'false'}>{n.label}</a>)}
+    <span class="bar" aria-hidden="true"></span>
+  </nav>
+</header>
+</div>
+</div>
+<script is:inline>
+(() => {
+  const hd = document.querySelector('.hd'); if (!hd) return;
+  const nav = hd.querySelector('nav'), bar = nav.querySelector('.bar');
+  const links = [...nav.querySelectorAll('a[data-k]')];
+  const root = document.documentElement;
+  let cur = links.find((a) => /^(page|location)$/.test(a.getAttribute('aria-current') || '')) || null;
+  const place = () => {
+    if (!cur) { bar.classList.remove('on'); return; }
+    if (!bar.classList.contains('on')) { bar.classList.add('jump'); void bar.offsetWidth; }
+    bar.style.left = cur.offsetLeft + 'px';
+    bar.style.width = cur.offsetWidth + 'px';
+    bar.classList.add('on');
+    if (bar.classList.contains('jump')) { void bar.offsetWidth; bar.classList.remove('jump'); }
+  };
+  new ResizeObserver(() => { root.style.setProperty('--hh', hd.offsetHeight + 'px'); place(); }).observe(hd);
+  bar.classList.add('jump'); place(); requestAnimationFrame(() => bar.classList.remove('jump'));
+  if (!hd.hasAttribute('data-home')) return;
+  const init = () => {
+  const secs = ['work', 'about', 'contact'].map((id) => document.getElementById(id)).filter(Boolean);
+  const set = (k) => {
+    const next = links.find((a) => a.dataset.k === k) || null;
+    if (next === cur) return;
+    if (cur) cur.setAttribute('aria-current', 'false');
+    cur = next;
+    if (cur) cur.setAttribute('aria-current', 'location');
+    place();
+  };
+  let lock = 0, timer, atEnd = false;
+  const compute = () => {
+    if (atEnd) { set('contact'); return; }
+    const line = innerHeight * 0.35;
+    let k = null;
+    for (const s of secs) if (s.getBoundingClientRect().top <= line + 1) k = s.id;
+    set(k);
+  };
+  const io = new IntersectionObserver(() => { if (Date.now() >= lock) compute(); }, { rootMargin: '-35% 0px -65% 0px' });
+  secs.forEach((s) => io.observe(s));
+  const end = document.querySelector('.end-sentinel');
+  if (end) new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; if (Date.now() >= lock) compute(); }).observe(end);
+  links.forEach((a) => a.addEventListener('click', () => {
+    if (!secs.some((s) => s.id === a.dataset.k)) return;
+    set(a.dataset.k);
+    lock = Date.now() + 1000; clearTimeout(timer); timer = setTimeout(compute, 1000);
+  }));
+  compute();
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>

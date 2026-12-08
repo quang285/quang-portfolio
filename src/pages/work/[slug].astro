@@ -1,0 +1,350 @@
+---
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import ChapterView from '../../components/Chapter.astro';
+import { getProjects, sections, exists, type Project } from '../../lib/projects';
+export async function getStaticPaths() {
+  const list = await getProjects();
+  return list.map((p) => ({ params: { slug: p.data.slug }, props: { entry: p, list } }));
+}
+interface Props { entry: Project; list: Project[] }
+const { entry } = Astro.props;
+const d = entry.data;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const two = (i: number) => String(i + 1).padStart(2, '0');
+const slug = (s: string) => 'ch-' + s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const leadCap = exists(d.images?.lead) ? (d.images?.leadCaption ?? d.title) : `Stand-in image. Replace with your main photo of the ${d.title}.`;
+
+// Chapters come from the markdown's h2 sections, in order. Steps join the chapter named in their `chapter` key.
+type Shot = { image: string; caption?: string; name?: string; chapter?: string; n: number };
+type Chapter = { title: string; html?: string; shots?: Shot[]; result?: boolean };
+const steps: Shot[] = (d.steps ?? []).map((s, i) => ({ ...s, n: i }));
+const chs: Chapter[] = sections(entry.rendered?.html ?? '').map((s) => ({ title: s.heading, html: s.html }));
+const titles = chs.map((c) => c.title);
+for (const c of chs) {
+  const mine = steps.filter((s) => s.chapter === c.title);
+  if (mine.length) c.shots = mine;
+  if (c.title === 'Result' && d.result) c.result = true;
+}
+// Anything without a home goes in before the closing chapters.
+const extra: Chapter[] = [];
+const loose = steps.filter((s) => !s.chapter || !titles.includes(s.chapter));
+if (loose.length) extra.push({ title: 'Process', shots: loose });
+if (d.gallery?.length) extra.push({ title: 'Selected work', shots: d.gallery.map((s, i) => ({ ...s, n: i })) });
+const CLOSING = ['Result', 'The outcome', 'Lessons', 'What I learned', 'Next time'];
+const at = (names: string[]) => { const i = chs.findIndex((c) => names.includes(c.title)); return i < 0 ? chs.length : i; };
+chs.splice(at(CLOSING), 0, ...extra);
+if (d.result && !titles.includes('Result')) chs.splice(at(['Lessons', 'What I learned', 'Next time']), 0, { title: 'Result', result: true });
+// Optional tabs: frontmatter `tabs` splits a run of chapters into panels. Chapters before and after the run stay shared.
+type Tab = { key: string; label: string; note?: string; chapters: string[] };
+const tabs: Tab[] = ((d as any).tabs ?? []).filter((t: Tab) => t.chapters?.some((n) => titles.includes(n)));
+const tabOf = (c: Chapter) => tabs.find((t) => t.chapters.includes(c.title))?.key;
+const firstTab = chs.findIndex((c) => tabOf(c));
+const lastTab = chs.length - 1 - [...chs].reverse().findIndex((c) => tabOf(c));
+const before = firstTab < 0 ? chs : chs.slice(0, firstTab);
+const after = firstTab < 0 ? [] : chs.slice(lastTab + 1);
+// Numbers: each tab takes one number and its chapters get letters (02a, 02b). The Appendix shows no number and doesn't use one up.
+const UNNUMBERED = ['Appendix', 'References'];
+const counted = (list: Chapter[]) => list.filter((x) => !UNNUMBERED.includes(x.title));
+const tabNo = (k: string) => two(counted(before).length + tabs.findIndex((t) => t.key === k));
+const num = (c: Chapter): string => {
+  if (UNNUMBERED.includes(c.title)) return '';
+  const k = tabOf(c);
+  if (k) return `${tabNo(k)}${String.fromCharCode(97 + counted(chs.filter((x) => tabOf(x) === k)).indexOf(c))}`;
+  const i = counted(before).indexOf(c);
+  return two(i >= 0 ? i : counted(before).length + tabs.length + counted(after).indexOf(c));
+};
+---
+<Base title={d.title} description={d.summary} current="work">
+<div class="cs">
+<aside class="w side">
+  {chs.length > 0 && (
+  <nav class="rail" aria-label="Chapters">
+    <ol><li>{d.brief ? <a href="#ch-executive-summary"><span class="n">00</span>Executive summary</a> : <a href="#overview"><span class="n">00</span>Overview</a>}</li>{before.map((c) => <li><a href={`#${slug(c.title)}`}><span class="n">{num(c)}</span>{c.title}</a></li>)}
+      {tabs.map((t) => <li><a href={`#tp-${t.key}`}><span class="n">{tabNo(t.key)}</span>{t.label}</a><ol class="kids">{chs.filter((c) => tabOf(c) === t.key).map((c) => <li><a href={`#${slug(c.title)}`}><span class="n">{num(c).slice(2)}</span>{c.title}</a></li>)}</ol></li>)}
+      {after.map((c) => <li><a href={`#${slug(c.title)}`}><span class="n">{num(c)}</span>{c.title}</a></li>)}</ol>
+  </nav>)}
+</aside>
+{!d.brief && <aside class="w meta"><dl class="facts">{Object.entries(d.facts).map(([k, v]) => <div><dt>{cap(k)}</dt><dd>{v}</dd></div>)}</dl></aside>}
+<div class="mid">
+<section class="w g top" id="overview">
+  <a class="lk back" href="/#work">All projects</a>
+  <div class="tt"><p class="kick">{[`PRJ-${d.id}`, d.facts.type, d.facts.dates].filter(Boolean).join(" / ")}</p><h1>{d.title}</h1></div>
+  <figure class="lead"><Photo src={d.images?.lead} label="Enlarge main photo" variant="pho" cover block /><figcaption class="fc">{leadCap}</figcaption></figure>
+</section>
+<section class="w g case">
+  <div class="chs">
+    {d.brief && <section class="ch" id="ch-executive-summary" aria-labelledby="ch-executive-summary-h"><h2 id="ch-executive-summary-h"><span class="n">00</span>Executive summary</h2><dl class="facts ch-facts">{Object.entries(d.facts).map(([k, v]) => <div><dt>{cap(k)}</dt><dd>{v}</dd></div>)}</dl>{d.brief.split(/\n\s*\n/).map((p) => <p class="tx">{p.trim()}</p>)}</section>}
+    {before.map((c) => <ChapterView c={c} n={num(c)} result={d.result} />)}
+    {tabs.length > 0 && (
+    <div class="ctabs">
+      <ul class="pv-ps" role="tablist" aria-label="Read about">
+        {tabs.map((t, i) => <li><button class="pvb" type="button" role="tab" id={`tab-${t.key}`} data-k={t.key} aria-controls={`tp-${t.key}`} aria-selected={i === 0 ? 'true' : 'false'}>{tabNo(t.key)} {t.label}</button></li>)}
+      </ul>
+      {tabs.map((t, i) => (
+      <div class="ctab" role="tabpanel" id={`tp-${t.key}`} data-k={t.key} aria-labelledby={`tab-${t.key}`} hidden={i > 0}>
+        {t.note && <p class="tx ctab-note" set:html={t.note} />}
+        {chs.filter((c) => tabOf(c) === t.key).map((c) => <ChapterView c={c} n={num(c)} result={d.result} />)}
+      </div>))}
+    </div>)}
+    {after.map((c) => <ChapterView c={c} n={num(c)} result={d.result} />)}
+  </div>
+</section>
+</div>
+</div>
+<script>
+  // Highlight the chapter being read in the rail.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.rail a')];
+  const secs = links.map((a) => document.querySelector<HTMLElement>(a.hash)).filter(Boolean) as HTMLElement[];
+  // Chapter tabs: show one panel at a time. A rail link or hash into a hidden panel opens it first.
+  const tbs = [...document.querySelectorAll<HTMLButtonElement>('.ctabs > .pv-ps .pvb')];
+  const tps = [...document.querySelectorAll<HTMLElement>('.ctab')];
+  const openTab = (k: string) => {
+    tbs.forEach((x) => { const on = x.dataset.k === k; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; });
+    tps.forEach((p) => { p.hidden = p.dataset.k !== k; });
+  };
+  const tabFor = (h: string) => (h ? document.querySelector<HTMLElement>(h)?.closest<HTMLElement>('.ctab')?.dataset.k : undefined);
+  if (tbs.length) {
+    tbs.forEach((b, i) => {
+      b.addEventListener('click', () => {
+        openTab(b.dataset.k!);
+        // Start the new tab from its top if the reader is further down.
+        const box = b.closest<HTMLElement>('.ctabs')!;
+        if (box.getBoundingClientRect().top < 0) box.scrollIntoView();
+      });
+      b.addEventListener('keydown', (e) => {
+        const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9;
+        if (j === -9) return;
+        e.preventDefault();
+        const n = tbs[(j + tbs.length) % tbs.length]; openTab(n.dataset.k!); n.focus();
+      });
+    });
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+      const k = a && tabFor(a.hash);
+      if (k) openTab(k);
+    });
+    openTab(tabFor(location.hash) ?? tbs[0].dataset.k!);
+  }
+  if (secs.length) {
+    let raf = 0;
+    const mark = () => {
+      raf = 0;
+      const line = innerHeight * 0.35;
+      let cur = 0;
+      secs.forEach((s, i) => { if (s.offsetParent && s.getBoundingClientRect().top <= line) cur = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) cur = secs.length - 1;
+      links.forEach((a, i) => (i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
+    addEventListener('resize', mark);
+    mark();
+  }
+  // Citations [n] and Appendix links show a small popup: on hover with a mouse, on click or tap anywhere.
+  const pop = document.createElement('div');
+  pop.className = 'pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
+  document.body.append(pop);
+  const isCite = (a: HTMLAnchorElement) => a.getAttribute('href') === '#ch-references' && /^\[\d+\]$/.test(a.textContent!.trim());
+  const isPopTrigger = (a: HTMLAnchorElement) => !a.closest('.pop') && (isCite(a) || a.getAttribute('href')!.startsWith('#ap-'));
+  const fill = (a: HTMLAnchorElement) => {
+    pop.innerHTML = '';
+    if (isCite(a)) {
+      const n = a.textContent!.trim();
+      const ref = [...document.querySelectorAll<HTMLElement>('#ch-references p')].find((p) => p.textContent!.trim().startsWith(n));
+      if (!ref) return false;
+      pop.append(ref.cloneNode(true));
+    } else {
+      const d = document.querySelector<HTMLDetailsElement>(a.hash);
+      if (!d) return false;
+      const h = document.createElement('p'); h.className = 'pop-h'; h.textContent = d.querySelector('summary')!.textContent;
+      const first = d.querySelector('p');
+      const go = document.createElement('a'); go.className = 'pop-go'; go.href = a.hash; go.textContent = 'Open in Appendix ↓';
+      pop.append(h, ...(first ? [first.cloneNode(true)] : []), go);
+    }
+    return true;
+  };
+  const place = (a: HTMLAnchorElement) => {
+    const r = a.getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = Math.min(Math.max(16, r.left), innerWidth - w - 16);
+    const below = r.bottom + 8 + h < innerHeight || r.top < h + 8;
+    pop.style.left = left + scrollX + 'px';
+    pop.style.top = (below ? r.bottom + 8 : r.top - h - 8) + scrollY + 'px';
+  };
+  let owner: HTMLAnchorElement | null = null, pinned = false, timer = 0;
+  const show = (a: HTMLAnchorElement, pin: boolean) => {
+    clearTimeout(timer);
+    if (owner !== a || pop.hidden) { if (!fill(a)) return; pop.hidden = false; place(a); }
+    owner = a; pinned = pin;
+  };
+  const hide = () => { pop.hidden = true; owner = null; pinned = false; };
+  const later = () => { if (!pinned) { clearTimeout(timer); timer = window.setTimeout(hide, 200); } };
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
+  document.addEventListener('mouseover', (e) => {
+    if (!fine.matches) return;
+    const t = e.target as HTMLElement;
+    const a = t.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (a && isPopTrigger(a)) { if (!pinned || owner !== a) show(a, false); }
+    else if (t.closest('.pop')) clearTimeout(timer);
+  });
+  document.addEventListener('mouseout', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.pop') || (owner && t.closest('a') === owner)) later();
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const a = t.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (a && isPopTrigger(a)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (pinned && owner === a) hide(); else show(a, true);
+    } else if (!t.closest('.pop')) hide();
+    else if (t.closest('.pop-go')) hide();
+  }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  addEventListener('resize', hide);
+  // Links into the Appendix open the collapsed section they point to.
+  const openDetails = (h: string) => {
+    const t = h ? document.getElementById(decodeURIComponent(h.slice(1))) : null;
+    const d = t?.closest('details');
+    if (d) { d.open = true; requestAnimationFrame(() => t!.scrollIntoView({ behavior: 'instant' as ScrollBehavior })); }
+  };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#ap-"]');
+    if (a && !isPopTrigger(a)) { e.preventDefault(); pop.hidden = true; history.pushState(null, '', a.hash); openDetails(a.hash); }
+  });
+  addEventListener('hashchange', () => openDetails(location.hash));
+  openDetails(location.hash);
+  // On wide screens, start the rail and facts level with the title; they scroll up and stick at the top.
+  const wide = matchMedia('(min-width:1400px)');
+  const centre = () => {
+    const tt = document.querySelector<HTMLElement>('.tt');
+    for (const box of ['.cs>.side', '.cs>.meta']) {
+      const a = document.querySelector<HTMLElement>(box);
+      if (!a || !tt) continue;
+      if (!wide.matches) { a.style.paddingTop = ''; continue; }
+      a.style.paddingTop = Math.max(40, tt.getBoundingClientRect().top - a.getBoundingClientRect().top) + 'px';
+    }
+  };
+  addEventListener('resize', centre);
+  centre();
+
+  // Stakeholder map: click a party on the map to open its popup. Esc closes, arrows move between parties.
+  const pv = document.querySelector<HTMLElement>('.pv');
+  const pd = pv?.querySelector<HTMLElement>('.pvd');
+  if (pv && pd) {
+    const hs = [...pv.querySelectorAll<HTMLButtonElement>('.pvh')];
+    const ps = [...pd.querySelectorAll<HTMLElement>('.pv-p, .pv-img > .ph, .pv-img > .cap')];
+    const title = pd.querySelector<HTMLElement>('.pvd-t')!;
+    const body = pd.querySelector<HTMLElement>('.pvd-body')!;
+    const x = pd.querySelector<HTMLButtonElement>('.pvd-x')!;
+    let cur = 0, trig: HTMLElement | null = null;
+    const show = (i: number) => {
+      cur = (i + hs.length) % hs.length;
+      const k = hs[cur].dataset.k;
+      title.textContent = hs[cur].dataset.n || '';
+      ps.forEach((p) => { p.hidden = p.dataset.k !== k; });
+      body.scrollTop = 0;
+    };
+    document.body.append(pd);
+    const place = () => {
+      const r = hs[cur].getBoundingClientRect();
+      const m = pv.querySelector<HTMLElement>('.pv-mw')!.getBoundingClientRect();
+      const w = pd.offsetWidth, h = pd.offsetHeight;
+      // Keep the popup inside the map's column so it never covers the TOC, and inside the viewport.
+      const lo = Math.max(16, m.left), hi = Math.min(innerWidth - 16, m.right);
+      const left = hi - lo >= w ? Math.min(Math.max(lo, r.left), hi - w) : Math.min(Math.max(16, r.left), innerWidth - w - 16);
+      const hh = document.querySelector<HTMLElement>('header')?.offsetHeight ?? 0;
+      const fitsBelow = r.bottom + 8 + h <= innerHeight - 8;
+      const fitsAbove = r.top - 8 - h >= hh + 8;
+      const top = fitsBelow || !fitsAbove ? r.bottom + 8 : r.top - h - 8;
+      pd.style.left = left + scrollX + 'px';
+      pd.style.top = top + scrollY + 'px';
+      if (!fitsBelow && !fitsAbove) {
+        const over = top + h + 8 - innerHeight;
+        scrollBy({ top: Math.min(over, top - hh - 8), behavior: 'smooth' });
+      }
+    };
+    addEventListener('resize', () => { if (!pd.hidden) place(); });
+    const open = (i: number) => {
+      if (!pd.hidden && cur === i) { close(); return; }
+      trig = hs[i]; show(i); pd.hidden = false; place();
+    };
+    const close = () => { if (pd.hidden) return; pd.hidden = true; trig?.focus(); };
+    hs.forEach((h, i) => h.addEventListener('click', () => open(i)));
+    x.addEventListener('click', close);
+    pd.querySelector('.pvd-prev')!.addEventListener('click', () => { show(cur - 1); place(); });
+    pd.querySelector('.pvd-next')!.addEventListener('click', () => { show(cur + 1); place(); });
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest('.pvd, .pvh, .lb')) close();
+    });
+    addEventListener('keydown', (e) => {
+      const lb = document.querySelector<HTMLElement>('.lb');
+      if (pd.hidden || (lb && !lb.hidden)) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') { show(cur - 1); place(); }
+      else if (e.key === 'ArrowRight') { show(cur + 1); place(); }
+    });
+    addEventListener('resize', close);
+  }
+  // Constraint grid: hover (mouse) or click a tile to open its popup. Esc closes, arrows move between tiles.
+  const cg = document.querySelector<HTMLElement>('.cg');
+  const cd = cg?.querySelector<HTMLElement>('.cgd');
+  if (cg && cd) {
+    const ts = [...cg.querySelectorAll<HTMLButtonElement>('.cg-t')];
+    const title = cd.querySelector<HTMLElement>('.pvd-t')!;
+    const body = cd.querySelector<HTMLElement>('.pvd-body')!;
+    let cur = -1, timer = 0, pinned = false;
+    document.body.append(cd);
+    const place = () => {
+      const r = ts[cur].getBoundingClientRect(), g = cg.getBoundingClientRect();
+      const w = cd.offsetWidth, h = cd.offsetHeight;
+      const lo = Math.max(16, g.left), hi = Math.min(innerWidth - 16, g.right);
+      const left = Math.min(Math.max(lo, r.left), Math.max(lo, hi - w));
+      const hh = document.querySelector<HTMLElement>('header')?.offsetHeight ?? 0;
+      const below = r.bottom + 8 + h <= innerHeight - 8, above = r.top - 8 - h >= hh + 8;
+      const top = below || !above ? r.bottom + 8 : r.top - h - 8;
+      cd.style.left = left + scrollX + 'px';
+      cd.style.top = top + scrollY + 'px';
+    };
+    const show = (i: number) => {
+      ts[cur]?.setAttribute('aria-expanded', 'false');
+      cur = (i + ts.length) % ts.length;
+      ts[cur].setAttribute('aria-expanded', 'true');
+      title.textContent = ts[cur].dataset.n || '';
+      body.innerHTML = ts[cur].nextElementSibling!.innerHTML;
+      cd.hidden = false; place();
+    };
+    const close = (focus = false) => {
+      clearTimeout(timer);
+      if (cd.hidden) return;
+      cd.hidden = true; pinned = false;
+      ts[cur]?.setAttribute('aria-expanded', 'false');
+      if (focus) ts[cur]?.focus();
+    };
+    const hover = matchMedia('(hover: hover) and (pointer: fine)');
+    ts.forEach((t, i) => {
+      t.setAttribute('aria-expanded', 'false');
+      t.addEventListener('click', () => {
+        if (!cd.hidden && cur === i && pinned) { close(); return; }
+        pinned = true; show(i);
+      });
+      t.addEventListener('mouseenter', () => { if (!hover.matches || pinned) return; clearTimeout(timer); show(i); });
+      t.addEventListener('mouseleave', () => { if (!pinned) timer = window.setTimeout(() => close(), 150); });
+    });
+    cd.addEventListener('mouseenter', () => clearTimeout(timer));
+    cd.addEventListener('mouseleave', () => { if (!pinned) timer = window.setTimeout(() => close(), 150); });
+    cd.querySelector('.pvd-x')!.addEventListener('click', () => close(true));
+    cd.querySelector('.pvd-prev')!.addEventListener('click', () => { pinned = true; show(cur - 1); });
+    cd.querySelector('.pvd-next')!.addEventListener('click', () => { pinned = true; show(cur + 1); });
+    document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.cgd, .cg-t')) close(); });
+    addEventListener('keydown', (e) => {
+      if (cd.hidden) return;
+      if (e.key === 'Escape') close(true);
+      else if (e.key === 'ArrowLeft') { pinned = true; show(cur - 1); }
+      else if (e.key === 'ArrowRight') { pinned = true; show(cur + 1); }
+    });
+    addEventListener('resize', () => close());
+  }
+</script>
+</Base>

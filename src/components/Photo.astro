@@ -1,0 +1,9 @@
+---
+import { exists } from '../lib/projects';
+interface Props { src?: string | null; label: string; variant?: 'cut' | 'pho'; block?: boolean; cover?: boolean; still?: boolean }
+const { src, label, variant = 'cut', block = false, cover = false, still = false } = Astro.props;
+const Tag = still ? 'span' : 'button';
+const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#bdbab3"/><text x="200" y="156" font-family="Arial,sans-serif" font-size="16" fill="#3a3a38" text-anchor="middle">[Add photo]</text></svg>');
+const real = exists(src);
+---
+<Tag type={still ? undefined : 'button'} class={`ph ${variant}${still ? ' still' : ''}`} aria-label={still ? undefined : label}><img src={real ? src : PH} alt="" loading="lazy" decoding="async" style={cover ? 'width:100%;object-fit:cover' : undefined}></Tag>{block && <span class="blk" aria-hidden="true"></span>}

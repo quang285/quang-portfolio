@@ -1,0 +1,18 @@
+---
+import Photo from './Photo.astro';
+// One case-study chapter: numbered heading, optional result, markdown html and photos.
+interface Props { c: { title: string; html?: string; shots?: { image: string; caption?: string; name?: string }[]; result?: boolean }; n: string; result?: { value: string; label?: string } | null }
+const { c, n, result } = Astro.props;
+const slug = (s: string) => 'ch-' + s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+<section class="ch" id={slug(c.title)} aria-labelledby={`${slug(c.title)}-h`}>
+  <h2 id={`${slug(c.title)}-h`}>{n && <span class="n">{n}</span>}{c.title}</h2>
+  {c.result && result && <div class="result"><b>{result.value}</b><p class="tx">{result.label}</p></div>}
+  {c.html && <Fragment set:html={c.html} />}
+  {c.shots && (
+  <div class="shots">{c.shots.map((s) => (
+    <figure><Photo src={s.image} label={`Enlarge ${c.title.toLowerCase()} photo`} block={c.shots!.length === 1} />
+      {s.name ? <p class="cap"><b>↓ {s.name}</b>{s.caption}</p> : s.caption && <p>{s.caption}</p>}
+    </figure>))}
+  </div>)}
+</section>

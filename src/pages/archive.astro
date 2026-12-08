@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { archive, notes } from '../data/archive';
+import { getProjects } from '../lib/projects';
+const pages = (await getProjects()).filter((p) => p.data.archived).map((p) => ({ year: String(p.data.end ?? p.data.start ?? '').slice(0, 4), title: p.data.title, kind: (p.data.facts as Record<string, string>).type ?? '', link: { label: 'Open', href: `/work/${p.data.slug}/` } }));
+const byYear = (a: { year: string }, b: { year: string }) => b.year.localeCompare(a.year);
+const sections = [
+  { title: 'Small projects', entries: [...pages, ...archive].sort(byYear) },
+  { title: 'Notes', entries: [...notes].sort(byYear) },
+];
+---
+<Base title="Archive" description={`Older and smaller work by ${site.name}.`} current="archive">
+<section class="w g pt"><h1>Archive</h1></section>
+{sections.map((s) => (
+<section class="w g blkrow">
+  <h2>{s.title}</h2>
+  {s.entries.length > 0
+    ? <ul class="rows ar">{s.entries.map((e) => <li><span class="d">{e.year}</span><b>{e.title}</b><span class="d">{e.kind}</span>{e.link ? <a href={e.link.href}>{e.link.label}</a> : <span></span>}</li>)}</ul>
+    : <p class="tx">Nothing here yet.</p>}
+</section>
+))}
+</Base>

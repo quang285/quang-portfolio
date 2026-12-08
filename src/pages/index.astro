@@ -1,0 +1,215 @@
+---
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import sharp from 'sharp';
+import path from 'node:path';
+import { site, about } from '../data/site';
+import { getProjects, exists } from '../lib/projects';
+import { getExperience, getEducation, dates } from '../lib/background';
+const list = (await getProjects()).filter((p) => !p.data.archived);
+const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#bdbab3"/><text x="200" y="156" font-family="Arial,sans-serif" font-size="16" fill="#3a3a38" text-anchor="middle">[Add photo]</text></svg>');
+const rows = list.map((p) => { const d = p.data; const f = d.facts as Record<string, string>; return { d, img: exists(d.images?.lead) ? d.images!.lead! : PH, cap: `PRJ-${d.id} / ${f.dates ?? '[Dates]'}`, type: f.type ?? '[Project type]' }; });
+type Item = { key: string; title: string; org: string; summary: string; dates: string; points: string[]; tools: string[]; image?: string; gallery: { image?: string; caption: string; r: number; video?: boolean; t?: string }[]; link?: { label: string; href: string } };
+const ratio = async (src?: string) => {
+  if (!src || /^https?:/.test(src)) return 4 / 3;
+  try { const m = await sharp(path.join(process.cwd(), 'public', src)).metadata(); return m.width && m.height ? m.width / m.height : 4 / 3; } catch { return 4 / 3; }
+};
+const gal = async (g: any[] = []) => {
+  if (!g.length) return [];
+  const out = await Promise.all(g.slice(0, 4).map(async (x) => {
+    const [file, frag] = String(x.image ?? '').split('#');
+    if (/\.(mp4|webm)$/i.test(file)) return { image: exists(file) ? file : undefined, video: true, t: frag ? `#${frag}` : '', caption: x.caption ?? '[Video caption]', r: x.ratio ?? 9 / 16 };
+    const image = exists(x.image) ? x.image : undefined; return { image, caption: x.caption ?? '[Photo caption]', r: await ratio(image) };
+  }));
+  return out;
+};
+const item = async (k: string, id: string, title: string, org: string, d: any): Promise<Item> => ({
+  key: `${k}-${id.replace(/[^a-z0-9-]/gi, '-')}`, title, org, summary: d.summary, dates: dates(d), points: d.points ?? [], tools: d.tools ?? [],
+  image: exists(d.image) ? d.image : undefined, gallery: await gal(d.gallery), link: d.link,
+});
+const cols = [
+  { h: 'Experience', items: await Promise.all((await getExperience()).map((e) => item('exp', e.id, e.data.role, e.data.org, e.data))) },
+  { h: 'Education', items: await Promise.all((await getEducation()).map((e) => item('edu', e.id, e.data.degree, e.data.school, e.data))) },
+];
+const traits = site.how.flatMap((g) => g.items);
+const mail = site.links.find((l) => l.href.startsWith('mailto:'));
+const mailAddr = mail ? mail.href.slice(7) : '';
+const [mailUser, mailHost] = mailAddr.split('@');
+const others = site.links.filter((l) => l !== mail);
+const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
+---
+<Base description={`${site.name}, ${site.role}.`}>
+<div class="gut" aria-hidden="true"><p class="gl">{site.name}, {site.role}</p><p class="gr"><span class="n">00</span> <span class="t">Intro</span></p><span class="pr"></span></div>
+<section class="w g hero">
+  <h1>Nguyen<br>Duy Quang</h1>
+  <div class="hl">
+    <p class="lead">{site.lead.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>
+    <div class="cta"><a class="sq" href={cv}>View CV</a><a class="sq" href="#contact">Contact</a></div>
+  </div>
+  <div class="hr"><div class="hp">
+    {exists(site.portrait) ? <Photo src={site.portrait} label="Portrait" variant="pho" still /> : <div class="pf">[Portrait of you]</div>}
+    <span class="blk" aria-hidden="true"></span>
+  </div></div>
+</section>
+
+<section class="w g sec bg rule" id="background">
+  <div class="bgh"><h2>Experience and education</h2></div>
+  {cols.map((c) => (
+    <div class="col">
+      <div class="colh"><h3>{c.h}</h3></div>
+      <div class="xl">
+        {c.items.map((x) => (
+          <article class="xc">
+            <h3 class="xh"><button type="button" class="xb" id={`x-${x.key}`} aria-expanded="false" aria-controls={`p-${x.key}`}>
+              <span class="cimg"><span class="cfr">{x.image ? <img src={x.image} alt="" loading="lazy" decoding="async"> : <span class="ph0">[Add photo]</span>}</span><span class="blk" aria-hidden="true"></span></span>
+              <span class="cb">
+                <span class="ccap"><span class="arr" aria-hidden="true"></span>{x.dates}</span>
+                <span class="ctl"><span class="u">{x.title}</span></span>
+                <span class="org">{x.org}</span>
+                <span class="pl" aria-hidden="true"></span>
+              </span>
+            </button></h3>
+            <div class="xp" id={`p-${x.key}`} role="region" aria-labelledby={`x-${x.key}`}><div class="xi"><div class="xpad">
+              {x.points.length > 0 && <ul class="pts">{x.points.map((t) => <li>{t}</li>)}</ul>}
+              {x.tools.length > 0 && <p class="tls">{x.tools.join(', ')}</p>}
+              {x.gallery.length > 0 && <div class="gl">{x.gallery.map((g) => <figure style={`flex:${g.r.toFixed(4)} 1 0`}>{g.image && g.video ? <video src={g.image + g.t} data-t={g.t} muted playsinline autoplay preload="metadata" aria-label={g.caption}></video> : g.image ? <img src={g.image} alt={g.caption} loading="lazy" decoding="async"> : <span class="ph0">[Add photo]</span>}<figcaption class="fc">{g.caption}</figcaption></figure>)}</div>}
+              {x.link && <a class="lk" href={x.link.href}>{x.link.label}</a>}
+            </div></div></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  ))}
+</section>
+
+<section class="w g sec wk rule" id="work">
+  <h2>Work</h2>
+  <div class="items">
+    {rows.map((r) => (
+      <article class="it">
+        <a class="card" href={`/work/${r.d.slug}/`}>
+          <span class="cimg"><span class="cfr"><img src={r.img} alt="" loading="lazy" decoding="async"></span><span class="blk" aria-hidden="true"></span></span>
+          <span class="cb">
+            <span class="ccap"><span class="arr" aria-hidden="true"></span>{r.cap}</span>
+            <h3 class="ctl"><span class="u">{r.d.title}</span></h3>
+            <span class="csum">{r.d.summary}</span>
+            {r.d.tags.length > 0 && <span class="ctag">{r.d.tags.map((t, i) => <>{i > 0 && <span class="sr">, </span>}<span>{t}</span></>)}</span>}
+            <span class="ctyp">{r.type}</span>
+          </span>
+        </a>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="w g sec how rule">
+  <h2>How I work</h2>
+  <div class="hv">
+    <ul class="hvl">
+      {traits.map((c, i) => (
+        <li class={i === 0 ? 'on' : undefined}>
+          <button type="button" class="hvb" data-i={i} aria-expanded={i === 0 ? 'true' : 'false'}>{c.h}</button>
+          <p class="hvm">{c.p}</p>
+        </li>
+      ))}
+    </ul>
+    <div class="hvp" aria-live="polite">
+      {traits.map((c, i) => <div class={i === 0 ? 'hvx on' : 'hvx'} data-i={i}><span class="hvn">{String(i + 1).padStart(2, '0')}</span><p>{c.p}</p></div>)}
+    </div>
+  </div>
+</section>
+
+<section class="w g sec ab rule" id="about">
+  <h2>About</h2>
+  <p class="say"><b>{site.name}</b> <span class="ipa">{site.say.ipa}</span></p>
+  <div class="mg">
+    {exists(site.aboutPhoto) ? <img src={site.aboutPhoto} alt={`${site.name}`} loading="lazy" decoding="async"> : <span class="ph0">[Photo of you]</span>}
+    <span class="blk" aria-hidden="true"></span>
+  </div>
+  <div class="tx">
+    <p class="dc">{site.aboutShort}</p>
+    <a class="lk" href={cv}>View CV</a>
+    <blockquote class="pq"><span>Someday</span><p>{site.fullyMe}</p></blockquote>
+  </div>
+  <dl class="fx">{site.facts.map((x) => <div><dt>{x.dt}</dt><dd>{x.dd}</dd></div>)}</dl>
+</section>
+
+<section class="w g sec sk rule" id="skills">
+  <h2>Skills</h2>
+  <dl class="skw">
+    {about.tools.map((t, i) => (
+      <div class="skg"><dt class="skl">{String(i + 1).padStart(2, '0')} {t.d}</dt><dd>{t.b.split(', ').map((x) => <span class="skt">{x.replace(/ \(.*\)$/, '')}{/\(.*\)$/.test(x) && <small>{x.match(/\((.*)\)$/)![1]}</small>}</span>)}</dd></div>
+    ))}
+  </dl>
+</section>
+
+<section class="sec ct" id="contact">
+  <div class="w g">
+    <h2>Say hello</h2>
+    {mail && <a class="big" href={mail.href}>{mailUser}<wbr>@{mailHost}</a>}
+    <div class="emr">
+      {mail && <button type="button" class="sq cpy" data-copy={mailAddr}>Copy email</button>}
+      {others.map((l) => <a class="sq" href={l.href}>{l.label}</a>)}
+    </div>
+  </div>
+</section>
+<script>
+  // How I work: one trait open at a time, on hover, focus or tap.
+  const hv = document.querySelector('.hv');
+  if (hv) {
+    const pick = (i: string) => {
+      hv.querySelectorAll('.hvl li').forEach((li, k) => { const on = String(k) === i; li.classList.toggle('on', on); li.querySelector('button')?.setAttribute('aria-expanded', String(on)); });
+      hv.querySelectorAll<HTMLElement>('.hvx').forEach((x) => x.classList.toggle('on', x.dataset.i === i));
+    };
+    hv.querySelectorAll<HTMLButtonElement>('.hvb').forEach((b) => {
+      const i = b.dataset.i!;
+      b.addEventListener('click', () => pick(i));
+      b.addEventListener('focus', () => pick(i));
+      b.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) pick(i); });
+    });
+  }
+  // Copy email
+  document.querySelectorAll<HTMLButtonElement>('.cpy').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy ?? ''); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    b.classList.add('done'); setTimeout(() => { b.textContent = 'Copy email'; b.classList.remove('done'); }, 1800);
+  }));
+  document.querySelectorAll<HTMLButtonElement>('.xb').forEach((b) => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    b.closest('.xc')?.classList.toggle('open', open);
+  }));
+  // Gallery clips: muted, looping inside their #t=start,end window.
+  document.querySelectorAll<HTMLVideoElement>('.gl video').forEach((v) => {
+    const m = /t=([\d.]+)(?:,([\d.]+))?/.exec(v.dataset.t ?? '');
+    const s = m ? +m[1] : 0, e = m?.[2] ? +m[2] : Infinity;
+    v.muted = true; v.volume = 0;
+    const back = () => { v.currentTime = s; v.play().catch(() => {}); };
+    v.addEventListener('timeupdate', () => { if (v.currentTime >= e) back(); });
+    v.addEventListener('ended', back);
+  });
+</script>
+<script>
+  // Side margins: name the section in view and fill the right line as you scroll.
+  const gut = document.querySelector<HTMLElement>('.gut');
+  if (gut) {
+    const secs = [...document.querySelectorAll<HTMLElement>('main > section')].filter((s) => !s.classList.contains('ct'));
+    const n = gut.querySelector('.gr .n')!, t = gut.querySelector('.gr .t')!;
+    const names = secs.map((s, i) => (i ? s.querySelector('h2')?.textContent?.trim() : '') || 'Intro');
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      gut.style.setProperty('--p', String(max > 0 ? scrollY / max : 0));
+      let cur = 0;
+      secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.4) cur = i; });
+      n.textContent = String(cur).padStart(2, '0');
+      t.textContent = names[cur];
+    };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+    addEventListener('resize', tick);
+    tick();
+    const ct = document.querySelector('#contact');
+    if (ct) new IntersectionObserver(([e]) => gut.classList.toggle('off', e.isIntersecting)).observe(ct);
+  }
+</script>
+</Base>
