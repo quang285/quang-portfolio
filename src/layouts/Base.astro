@@ -1,6 +1,7 @@
 ---
 import '../styles/tokens.css';
 import '../styles/global.css';
+import '../styles/echoes.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../data/site';
@@ -21,15 +22,44 @@ const full = title ? `${title}, ${site.name}` : site.name;
 <meta property="og:title" content={full}>
 <meta property="og:description" content={description}>
 <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)}>
-<meta property="og:image" content={new URL(site.portrait, Astro.site)}>
-<meta property="og:image:width" content="1148">
-<meta property="og:image:height" content="1435">
+<meta property="og:image" content={new URL('/og.png', Astro.site)}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Golos+Text:wght@400;500;700&display=swap">
+<script is:inline>
+/* Cinematic page transition into case studies: a crimson wipe with the project number, then navigate. */
+(() => {
+  if (sessionStorage.getItem('tc-arrive')) { sessionStorage.removeItem('tc-arrive'); document.documentElement.classList.add('tc-arrive'); }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('tc-js'); // title cards hide their title until the decode starts
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="/work/"]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    if (a.pathname === location.pathname) return;
+    e.preventDefault();
+    const w = document.createElement('div'); w.className = 'tc-wipe'; w.setAttribute('aria-hidden', 'true');
+    // big project number with a small slate line under it, both read from the card's own caption ("PRJ-05 / MAY 2025")
+    const cap = ((a.querySelector('.ccap') || {}).textContent || '').trim();
+    const [code, ...rest] = cap.split(' / ');
+    const num = (code.match(/\d+/) || [''])[0];
+    if (num) {
+      const n = document.createElement('p'); n.className = 'tc-wn'; n.textContent = num;
+      const s = document.createElement('p'); s.className = 'tc-ws'; s.textContent = ['PRJ', rest.join(' / ')].filter(Boolean).join(' · ');
+      const box = document.createElement('div'); box.className = 'tc-wb'; box.append(n, s); w.appendChild(box);
+    }
+    document.body.appendChild(w);
+    requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
+    sessionStorage.setItem('tc-arrive', '1');
+    setTimeout(() => { location.href = a.href; }, 650);
+  });
+  addEventListener('pageshow', (e) => { if (e.persisted) document.querySelectorAll('.tc-wipe').forEach((w) => w.remove()); });
+})();
+</script>
 </head>
 <body class="grain">
 <a class="skip" href="#main">Skip to content</a>

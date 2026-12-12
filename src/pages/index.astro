@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
+import TitleCard from '../components/TitleCard.astro';
 import sharp from 'sharp';
 import path from 'node:path';
 import { site, about } from '../data/site';
@@ -39,6 +40,7 @@ const others = site.links.filter((l) => l !== mail);
 const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
 ---
 <Base description={`${site.name}, ${site.role}.`}>
+<TitleCard label="Engineer · Designer · Builder" title={site.name} image="/images/home/hero-cafe.jpg" />
 <div class="gut" aria-hidden="true"><p class="gl">{site.name}, {site.role}</p><p class="gr"><span class="n">00</span> <span class="t">Intro</span></p><span class="pr"></span></div>
 <section class="w g hero">
   <h1>Nguyen<br>Duy Quang</h1>
@@ -47,7 +49,7 @@ const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
     <div class="cta"><a class="sq" href={cv}>View CV</a><a class="sq" href="#contact">Contact</a></div>
   </div>
   <div class="hr"><div class="hp">
-    {exists(site.portrait) ? <Photo src={site.portrait} label="Portrait" variant="pho" still /> : <div class="pf">[Portrait of you]</div>}
+    <Photo src={site.portrait} label="Portrait" variant="pho" still />
     <span class="blk" aria-hidden="true"></span>
   </div></div>
 </section>
@@ -82,7 +84,8 @@ const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
   ))}
 </section>
 
-<section class="w g sec wk rule" id="work">
+<TitleCard size="sec" id="work" title="Work" image="/images/home/act-lab.jpg" position="60% 30%" />
+<section class="w g sec wk">
   <h2>Work</h2>
   <div class="items">
     {rows.map((r) => (
@@ -119,7 +122,8 @@ const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
   </div>
 </section>
 
-<section class="w g sec ab rule" id="about">
+<TitleCard size="sec" id="about" title="About" image="/images/home/act-graduation.jpg" position="60% 30%" />
+<section class="w g sec ab">
   <h2>About</h2>
   <p class="say"><b>{site.name}</b> <span class="ipa">{site.say.ipa}</span></p>
   <div class="mg">
@@ -192,7 +196,7 @@ const cv = site.links.find((l) => /cv/i.test(l.label))?.href ?? site.cv;
   // Side margins: name the section in view and fill the right line as you scroll.
   const gut = document.querySelector<HTMLElement>('.gut');
   if (gut) {
-    const secs = [...document.querySelectorAll<HTMLElement>('main > section')].filter((s) => !s.classList.contains('ct'));
+    const secs = [...document.querySelectorAll<HTMLElement>('main section.hero, main section.sec:not(.ct)')];
     const n = gut.querySelector('.gr .n')!, t = gut.querySelector('.gr .t')!;
     const names = secs.map((s, i) => (i ? s.querySelector('h2')?.textContent?.trim() : '') || 'Intro');
     let raf = 0;

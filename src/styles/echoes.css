@@ -1,0 +1,77 @@
+/* Light echoes of the title cards across the site. Layouts unchanged. */
+
+/* small spaced capitals for labels, like the card label */
+.kick,.card .ccap,.xc .ccap,.colh h3,.ab .fx dt{font:500 12px/1.5 'Golos Text',sans-serif;letter-spacing:.32em;text-transform:uppercase}
+
+/* Bebas for numbers only */
+.ch h2 .n{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.35em;line-height:.8}
+.rows.ar li>.d:first-child{font-family:'Bebas Neue',Impact,sans-serif;font-size:24px;letter-spacing:.02em;line-height:1}
+
+/* closing card: the Say hello band becomes an end card mirroring the Home opener */
+.ct{position:relative;isolation:isolate;min-height:72svh;display:grid;align-items:center;background:#AE0E36;text-align:center;padding-top:var(--s7);padding-bottom:var(--s7)}
+.ct:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(95% 85% at 50% 50%,transparent 40%,rgba(90,6,26,.55) 100%),url("/grain.svg");background-blend-mode:normal,multiply}
+.ct .w.g{display:flex;flex-direction:column;align-items:center}
+.ct h2{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.01em;font-size:clamp(96px,13vw,240px);line-height:.85;text-transform:uppercase}
+.ct .big{justify-self:center}
+.ct .emr{justify-content:center}
+.ct .sq{letter-spacing:.32em;text-transform:uppercase;font-size:12px;font-weight:500}
+@media (max-width:900px){.ct{min-height:0}}
+
+/* page transition wipe (see Base.astro) */
+.tc-wipe{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#AE0E36;color:#ECEBE6;clip-path:inset(100% 0 0 0);transition:clip-path 450ms cubic-bezier(.7,0,.2,1);pointer-events:none}
+.tc-wipe:before{content:"";position:absolute;inset:0;background:radial-gradient(95% 85% at 50% 50%,transparent 40%,rgba(90,6,26,.55) 100%),url("/grain.svg");background-blend-mode:normal,multiply}
+.tc-wipe.on{clip-path:inset(0 0 0 0)}
+/* arriving on a case study: the wipe lifts off */
+html.tc-arrive body:before{content:"";position:fixed;inset:0;z-index:100;background:#AE0E36;animation:tc-lift 500ms cubic-bezier(.7,0,.2,1) both;pointer-events:none}
+@keyframes tc-lift{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}
+@media (prefers-reduced-motion:reduce){.tc-wipe{display:none}html.tc-arrive body:before{display:none}}
+
+/* header: crimson over a title card, paper once scrolled past */
+.hd{background:var(--paper);transition:background-color 300ms cubic-bezier(.2,.7,.2,1)}
+.hd.on-card{background:transparent}
+.hd.on-card:before{opacity:0}
+/* title card runs up under the see-through header so the photo fills the whole screen */
+.hd+main>.tc:first-child,.hd~main>.tc:first-child,.hd~.tc{margin-top:calc(-1 * var(--hh,80px))}
+.hd~main>.tc:first-child,.hd~.tc{height:100svh}
+.hd.on-card header .nm,.hd.on-card header nav a{color:#ECEBE6;transition:color 300ms}
+.hd.on-card header nav a:hover,.hd.on-card header nav a:focus-visible,.hd.on-card header nav a[aria-current="location"],.hd.on-card header nav a[aria-current="page"]{color:#ECEBE6}
+.hd.on-card header nav .bar{background:#ECEBE6}
+.hd.on-card a:focus-visible{outline-color:#ECEBE6}
+/* side rails turn paper-white while the title card is behind them */
+.gut p,.gut .gl::before,.gut .pr{transition:color 300ms,background-color 300ms}
+.hd.on-card~main .gut p,.hd.on-card~main .gut .gr .n,html.rail-red .gut p,html.rail-red .gut .gr .n{color:#ECEBE6}
+.hd.on-card~main .gut .gl::before,html.rail-red .gut .gl::before{background:#ECEBE6}
+
+/* case studies: ruler ticks on the two side lines, same as Home */
+@media (min-width:1400px){.cs{background:
+  repeating-linear-gradient(var(--ink) 0 1px,transparent 1px 80px) calc(var(--s5) + 246px) 0/14px 100% no-repeat,
+  repeating-linear-gradient(var(--hair) 0 1px,transparent 1px 8px) calc(var(--s5) + 254px) 0/6px 100% no-repeat}
+.cs:has(>.meta){background:
+  repeating-linear-gradient(var(--ink) 0 1px,transparent 1px 80px) calc(var(--s5) + 246px) 0/14px 100% no-repeat,
+  repeating-linear-gradient(var(--hair) 0 1px,transparent 1px 8px) calc(var(--s5) + 254px) 0/6px 100% no-repeat,
+  repeating-linear-gradient(var(--ink) 0 1px,transparent 1px 80px) right calc(var(--s5) + 246px) top 0/14px 100% no-repeat,
+  repeating-linear-gradient(var(--hair) 0 1px,transparent 1px 8px) right calc(var(--s5) + 254px) top 0/6px 100% no-repeat}}
+.ab .mg{grid-column:1/6}
+
+/* wipe text: big project number, small slate line */
+.tc-wb{position:relative;text-align:center;opacity:0;transform:translateY(12px);transition:opacity 300ms 180ms,transform 300ms 180ms}
+.tc-wipe.on .tc-wb{opacity:1;transform:none}
+.tc-wn{margin:0;font:400 clamp(160px,18vw,320px)/.8 'Bebas Neue',Impact,sans-serif;color:#ECEBE6}
+.tc-ws{margin:var(--s3) 0 0;padding-left:.42em;font:500 13px/1.4 'Golos Text',sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#EBCDD2}
+/* progress line runs behind the crimson blocks (only shows on paper); side text stays on top */
+.tc,.tc-band,.ct{position:relative;z-index:2}
+@media (min-width:1400px){.gut p{z-index:3}.gut .pr{z-index:1}}
+/* Say hello behaves like a title card: full screen, menu link lands flush, snaps */
+#contact.ct{min-height:100svh;scroll-margin-top:0}
+/* Home footer joins the Say hello card: same crimson, paper text, and together they fill one screen */
+body:has(#contact.ct) .w.wide:has(>footer){background:#AE0E36;box-shadow:0 0 0 100vmax #AE0E36;clip-path:inset(0 -100vmax)}
+body:has(#contact.ct) footer{padding-top:0;color:#EBCDD2}
+body:has(#contact.ct) footer .cr{border-image:linear-gradient(rgba(236,235,230,.4),rgba(236,235,230,.4)) 1/1px 0 0 0/0 100vw}
+#contact.ct{min-height:calc(100svh - var(--fh,76px))}
+#contact.ct{padding-top:var(--s5);padding-bottom:var(--s5);box-sizing:border-box}
+/* seamless join: Say hello keeps only the grain (no edge darkening), and the footer gets the same grain */
+#contact.ct:before{background:url("/grain.svg")}
+body:has(#contact.ct) .w.wide:has(>footer){position:relative;isolation:isolate}
+body:has(#contact.ct) .w.wide:has(>footer):before{content:"";position:absolute;inset:0 calc(50% - 50vw);z-index:-1;pointer-events:none;background:url("/grain.svg")}
+/* nothing full-bleed may widen the page sideways */
+body{overflow-x:clip}

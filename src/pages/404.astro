@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import TitleCard from '../components/TitleCard.astro';
 ---
 <Base title="Page not found" description="This page does not exist.">
-<section class="w g top">
-  <p class="num" aria-hidden="true">404</p>
-  <div class="tt"><h1>Page not found</h1><p class="sum">This page does not exist or has moved.</p></div>
-  <a class="lk back" href="/">Home</a>
-</section>
+<TitleCard as="h1" label="404" title="Page not found">
+  <p>This page does not exist or has moved.</p>
+  <a class="tc-btn" href="/">Home</a>
+</TitleCard>
 </Base>

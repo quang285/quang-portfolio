@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import ChapterView from '../../components/Chapter.astro';
+import TitleCard from '../../components/TitleCard.astro';
 import { getProjects, sections, exists, type Project } from '../../lib/projects';
 export async function getStaticPaths() {
   const list = await getProjects();
@@ -56,6 +57,7 @@ const num = (c: Chapter): string => {
 };
 ---
 <Base title={d.title} description={d.summary} current="work">
+<TitleCard size="tall" label={[`PRJ-${d.id}`, d.facts.type].filter(Boolean).join(" · ")} title={d.title} image={exists(d.images?.lead) ? d.images?.lead : undefined} position="50% 50%" />
 <div class="cs">
 <aside class="w side">
   {chs.length > 0 && (
