@@ -47,7 +47,7 @@ Designers, engineers, lawmakers and people who care about humans and ethics have
 
 ## Investigation
 
-To further understand the problem, the team went to the parties that are related to the problem: interviewing and observing construction workers, interviewing an SME owner, and investigating the laws, rules and media coverage surrounding workers riding in lorries.
+To further understand the problem, the team went to the parties that are related to the problem: interviewing and observing construction workers, interviewing an SME owner and a canopy workshop, and investigating the laws, rules and media coverage surrounding workers riding in lorries.
 
 Let's start with how the lorry is used throughout the day in Singapore.
 
