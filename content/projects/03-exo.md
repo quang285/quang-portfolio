@@ -60,7 +60,7 @@ Approaching this project, the team first examined current VSA designs via <a hre
 </tbody>
 </table>
 
-From the literature review, one VSA design stood out for its simplicity and high efficiency. We decided to adopt a similar design principle to Bacek et al. (2018) <a href="#ch-references">[1]</a> for our device.
+From the literature review, one VSA design stood out for its simplicity and high efficiency, the modular MACCEPA by Bacek et al. (2018) <a href="#ch-references">[1]</a>. With the suggestion and guidance of our supervising professor, I chose the same MACCEPA architecture for our device.
 
 <div class="shots"><figure><button type="button" class="ph cut" aria-label="Enlarge Bacek's MACCEPA"><img src="/images/exo/bacek.jpg" alt="" loading="lazy" decoding="async"></button>
 <p class="cap"><b>↓ MACCEPA + PEA design principle</b>This is the design principle of Bacek et al. (2018). Image: Bacek et al. (2018)</p>
@@ -264,6 +264,15 @@ This project was a valuable experience that allowed me to collaborate with stude
 <tr><td class="r">Four-bar FCCA PKOD</td><td>N/A</td><td>46.6 N·m demo, over 50 N·m feasible</td><td>1.08 kg</td><td>10× torque gain from a small motor; very light at 1.08 kg; no clutches or brakes needed</td><td>Fixed spring constant; durability unproven; no in-vivo validation</td></tr>
 </tbody>
 </table>
+<div style="margin-top:16px;display:grid;gap:8px">
+<p class="cap"><b>References for this table</b></p>
+<p class="cap"><b>CSEA knee</b>E. J. Rouse, L. M. Mooney, and H. M. Herr, "Clutchable series-elastic actuator: Implications for prosthetic knee design," The International Journal of Robotics Research, vol. 33, no. 13, pp. 1611-1625, 2014. <a href="https://doi.org/10.1177/0278364914545673" target="_blank" rel="noopener">doi.org/10.1177/0278364914545673</a></p>
+<p class="cap"><b>Quasi-passive running exo</b>G. Elliott, A. Marecki, and H. Herr, "Design of a Clutch-Spring Knee Exoskeleton for Running," Journal of Medical Devices, vol. 8, no. 3, 031002, 2014. <a href="https://doi.org/10.1115/1.4027841" target="_blank" rel="noopener">doi.org/10.1115/1.4027841</a></p>
+<p class="cap"><b>SEA knee actuator</b>M. K. Shepherd and E. J. Rouse, "Design and characterization of a torque-controllable actuator for knee assistance during sit-to-stand," in 38th Annual International Conference of the IEEE Engineering in Medicine and Biology Society (EMBC), pp. 2228-2231, 2016. <a href="https://doi.org/10.1109/EMBC.2016.7591172" target="_blank" rel="noopener">doi.org/10.1109/EMBC.2016.7591172</a></p>
+<p class="cap"><b>Quasi-passive spring knee exo</b>K. Shamaei, M. Cenciarini, A. A. Adams, K. N. Gregorczyk, J. M. Schiffman, and A. M. Dollar, "Effects of exoskeletal stiffness in parallel with the knee on the motion of the human body center of mass during walking," in IEEE International Conference on Robotics and Automation (ICRA), pp. 5557-5564, 2015. <a href="https://doi.org/10.1109/ICRA.2015.7139976" target="_blank" rel="noopener">doi.org/10.1109/ICRA.2015.7139976</a></p>
+<p class="cap"><b>Modular MACCEPA + PEA</b>T. Bacek, M. Moltedo, C. Rodriguez-Guerrero, J. Geeroms, B. Vanderborght, and D. Lefeber, "Design and evaluation of a torque-controllable knee joint actuator with adjustable series compliance and parallel elasticity," Mechanism and Machine Theory, vol. 130, pp. 71-85, 2018. <a href="https://doi.org/10.1016/j.mechmachtheory.2018.08.014" target="_blank" rel="noopener">doi.org/10.1016/j.mechmachtheory.2018.08.014</a></p>
+<p class="cap"><b>Four-bar FCCA PKOD</b>S. Sahoo, A. Jain, and D. K. Pratihar, "Design and Analysis of a Novel Lightweight, Energy Economic Powered Knee Orthotic Device," Journal of Medical Devices, vol. 13, no. 3, 031003, 2019. <a href="https://doi.org/10.1115/1.4043079" target="_blank" rel="noopener">doi.org/10.1115/1.4043079</a></p>
+</div>
 </details>
 
 <details id="ap-drawings"><summary>[5] 04 Mechanical design: Part drawings</summary>
@@ -319,4 +328,4 @@ This project was a valuable experience that allowed me to collaborate with stude
 
 ## References
 
-<p class="tx">[1] T. Bacek, E. Rombokas, and H. Asada, "A modular MACCEPA with parallel elasticity for knee exoskeletons," Mechanism and Machine Theory, vol. 130, pp. 71-85, 2018.</p>
+<p class="tx">[1] T. Bacek, M. Moltedo, C. Rodriguez-Guerrero, J. Geeroms, B. Vanderborght, and D. Lefeber, "Design and evaluation of a torque-controllable knee joint actuator with adjustable series compliance and parallel elasticity," Mechanism and Machine Theory, vol. 130, pp. 71-85, 2018.</p>
